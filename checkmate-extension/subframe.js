@@ -19,11 +19,11 @@ const setVoiceState = () => {
     const puzzleElement = document.querySelector(`a[data-list-item-id='channels___${voiceChannelId}']`);
     classes.push(puzzleElement === null ? 'puzzle-channel-exists' : 'puzzle-channel-not-exists');
   }
-  const panelElement = document.querySelector(`section[class^='panels-'][aria-label='User area'] > div[class^='wrapper']`);
+  const panelElement = document.querySelector(`section[class^='panels_'] > div[class^='wrapper_']`);
   if (panelElement && panelElement.hasChildNodes()) {
     classes.push('in-voice');
-    const link = (panelElement.querySelector(`div[class^='rtcConnectionStatus-'] + a`)||{}).href;
-    const currentVoiceChannelId = parseDiscordLocation(link)[2];
+    const link = (panelElement.querySelector(`div[class^='rtcConnectionStatus_'] + a`)||{}).href;
+    const currentVoiceChannelId = link ? parseDiscordLocation(link)[2] : null;
     const matchPuzzle = voiceChannelId !== null && currentVoiceChannelId === voiceChannelId;
     const voiceScreen = currentVoiceChannelId !== null && currentVoiceChannelId === currentChannelId;
     classes.push(matchPuzzle ? 'in-puzzle-channel' : 'in-other-channel');
@@ -161,8 +161,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 // update voice state class
 if (parseDiscordLocation(window.location.href)[0]) {
   window.addEventListener('load', () => {
-    const panelElement = document.querySelector(`section[class^='panels-'][aria-label='User area'] > div[class^='wrapper']`);
-    const chatElement = document.querySelector(`div[class^='sidebar-'] + div[class^='chat-']`);
+    const panelElement = document.querySelector(`section[class^='panels_'] > div[class^='wrapper_']`);
+    const chatElement = document.querySelector(`div[class^='sidebar_'] + div[class^='page_']`);
     if (panelElement) {
       const observer = new MutationObserver(setVoiceState);
       observer.observe(panelElement, {
