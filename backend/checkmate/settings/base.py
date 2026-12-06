@@ -182,7 +182,15 @@ CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
-            "hosts": [(REDIS_HOST, REDIS_PORT)],
+            # redis-py >= 8 defaults socket_timeout to 5s, which races with
+            # channels_redis's 5s brpop_timeout on BZPOPMIN.
+            "hosts": [
+                {
+                    "host": REDIS_HOST,
+                    "port": REDIS_PORT,
+                    "socket_timeout": None,
+                }
+            ],
         },
     },
 }
