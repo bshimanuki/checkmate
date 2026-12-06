@@ -140,6 +140,7 @@ TEMPLATES = [
 
 ASGI_APPLICATION = "checkmate.asgi.application"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+TEST_RUNNER = "checkmate.testing.TestRunner"
 SILENCED_SYSTEM_CHECKS = [
     "staticfiles.W004",  # STATICFILES_DIRS contains dirs that exist in prod but not dev
     "cachalot.W003",  # cachalot supports django.db.backends.postgresql, which django.db.backends.postgresql_psycopg2' wraps

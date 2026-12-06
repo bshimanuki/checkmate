@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+dc() { docker compose -f docker-compose.yml -f docker-compose.dev.yml "$@"; }
+step() { printf '\n==> %s\n' "$1"; }
+
+check_http() {
+  local url="$1" expected_code="$2" expected_loc="${3:-}" out code loc
+  out="$(curl -sk -o /dev/null -w '%{http_code}\t%{redirect_url}' "$url")"
+  code="${out%%$'\t'*}"
+  loc="${out#*$'\t'}"
+  [[ "$code" == "$expected_code" ]] || { echo "FAIL: $url -> HTTP $code (expected $expected_code)" >&2; exit 1; }
+  [[ -z "$expected_loc" || "$loc" == *"$expected_loc"* ]] || { echo "FAIL: $url -> '$loc' (expected '$expected_loc')" >&2; exit 1; }
+  echo "OK: $url -> HTTP $code${loc:+ ($loc)}"
+}
+
+step "Django system check"
+dc exec -T -w /app/backend app python manage.py check
+
+step "Django test suite"
+dc exec -T -w /app/backend app python manage.py test
+
+step "Frontend TypeScript check (tsc --noEmit)"
+dc exec -T -w /app/frontend app /node_modules/.bin/tsc --noEmit
+echo "OK: tsc --noEmit passed"
+
+step "Frontend production build (isolated temp output dir)"
+dc exec -T -w /app/frontend app bash -c '
+  set -euo pipefail
+  tmpdir="$(mktemp -d)"
+  trap "rm -rf \"$tmpdir\"" EXIT
+  yarn build --output-path "$tmpdir"
+  for f in main.js extension.js gettingstarted.js googlesheetsowner.js; do test -s "$tmpdir/$f"; done
+'
+echo "OK: yarn build succeeded"
+
+step "Live dev server HTTP probes"
+check_http "https://localhost:8081/" "302" "/accounts/login/"
+check_http "https://localhost:8081/accounts/login/" "200"
+check_http "https://localhost:8081/admin/login/" "200"
+check_http "https://localhost:8081/api/" "403"
+check_http "https://localhost:8081/static/main.js" "200"
+
+step "Celery worker health check"
+dc exec -T -w /app/backend app celery -A checkmate inspect ping -t 5
+
+printf '\nAll dev verification checks passed.\n'
